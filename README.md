@@ -4,6 +4,11 @@
 
 Live Demo: [https://breast-cancer-detection-model-srinivasan.vercel.app/](https://breast-cancer-detection-model-srinivasan.vercel.app/)
 
+An XGBoost classifier on the Wisconsin Diagnostic Breast Cancer dataset, evaluated with 5-fold
+stratified cross-validation, and a web demo that runs the **actual trained model in the
+browser** so you can move the measurements and watch the prediction and the dataset charts
+update.
+
 ---
 
 ## Research Background & Clinical Domain
@@ -14,97 +19,156 @@ Quantitative features derived from digital images of cell nuclei capture subtle 
 - **Benign Lesions** (non-cancerous, e.g., fibroadenomas or cysts) consist of uniform, smooth, round or oval nuclei with consistent chromatin distribution and regular nuclear envelopes.
 - **Malignant Carcinomas** exhibit marked pleomorphism — enlarged nuclei, irregular and notched nuclear contours, variable surface texture, and increased nuclear density due to aggressive cellular proliferation.
 
-This project implements machine learning classification models trained on digitized FNA nuclear measurements to accurately differentiate benign tissue from malignant carcinomas.
-
-Based upon the [UCI Breast Cancer Wisconsin (Diagnostic) Dataset](https://archive.ics.uci.edu/ml/datasets/Breast+Cancer+Wisconsin+(Diagnostic)).
+Based upon the [UCI Breast Cancer Wisconsin (Diagnostic) Dataset](https://archive.ics.uci.edu/ml/datasets/Breast+Cancer+Wisconsin+(Diagnostic)): 569 samples (357 benign, 212 malignant), 30 measurements per sample.
 
 ---
 
-## What the Model Finds Out
+## Model
 
-Through feature importance analysis and cross-validation across 569 patient samples, the model reveals key clinical findings:
+- **Algorithm:** `XGBClassifier` (gradient-boosted trees, binary logistic objective), with
+  class weighting through `scale_pos_weight`.
+- **Inputs:** the 30 measurements plus 5 engineered features computed from them: area to
+  perimeter ratio, circularity, radius growth (worst vs. mean), texture variance and concavity
+  density. They are defined once in `features.py` and reimplemented in `js/features.js`, with
+  a test that both agree.
+- **Protocol:** 5-fold stratified cross-validation with a fixed seed (10). The cross-validation
+  is deterministic with the pinned package versions, and a test checks the exact mean metrics.
 
-1. **Primary Malignancy Predictors**:
-   - **Nuclear Concavity & Concave Points**: Indentations and inward-curving notches along the nuclear boundary serve as the single most critical structural marker differentiating malignant nuclei from benign cells.
-   - **Nuclear Size (Radius, Area, Perimeter)**: Malignant cell nuclei demonstrate significantly elevated mean radii and surface area compared to benign specimens due to increased metabolic activity and cellular enlargement.
-   - **Texture Variability**: Standard deviation of gray-scale intensity is consistently higher in malignant tumors, reflecting irregular chromatin clumping.
+## Performance
 
-2. **Classification Output**:
-   - The model computes a calibrated probability output ($0\%$ to $100\%$) indicating the likelihood of malignancy for a given set of tumor cell measurements.
+Mean over the 5 folds (± standard deviation across folds):
+
+| Metric | Mean | Std |
+|---|---|---|
+| Accuracy | **0.9789** (97.89%) | 0.0163 |
+| ROC-AUC | **0.9944** (99.44%) | 0.0096 |
+| Precision | 0.9808 | 0.0097 |
+| Recall | 0.9622 | 0.0442 |
+| F1 | 0.9709 | 0.0235 |
+
+Per fold, accuracy is 0.982, 0.982, 0.991, 0.947 and 0.991. Fold 3 is the weakest and is
+shown as it is.
+
+**How robust is that number?** These checks are all in `model/metrics.json` (the demo page
+shows the pooled and repeated-CV rows):
+
+| Check | Accuracy | ROC-AUC |
+|---|---|---|
+| Pooled out-of-fold predictions | 0.9789 | 0.9942 |
+| Repeated CV, 10 different split seeds | 0.9763 ± 0.0036 | 0.9956 ± 0.0008 |
+| Nested CV (hyperparameters re-searched inside each training fold) | 0.9719 ± 0.0170 | 0.9943 ± 0.0096 |
+| `scale_pos_weight` computed per fold instead of on all rows | 0.9789 | 0.9943 |
+| Baseline: logistic regression on the 10 mean features | 0.9350 | 0.9863 |
+
+The hyperparameters were not tuned inside the cross-validation, so the headline accuracy is
+slightly optimistic. Nested CV, which re-searches them inside every training fold, comes out
+about 0.7 points lower in accuracy with the same ROC-AUC. The nested search space is defined
+in `nested_cv.py`. Computing `scale_pos_weight` on all rows only leaks the class ratio, and
+doing it per fold changes nothing measurable.
+
+The out-of-fold confusion matrix is [[353, 4], [8, 204]] (rows = true benign/malignant), and
+the Brier score is 0.018. ROC and calibration curves are in `charts/` and on the demo page;
+the precision-recall curve data is in `metrics.json`.
+
+## Which measurements matter
+
+Three importance methods, all computed from the real model:
+
+| Rank | XGBoost gain | Permutation (AUC drop on held-out folds) | SHAP (mean abs. value) |
+|---|---|---|---|
+| 1 | perimeter_worst | radius_growth | radius_growth |
+| 2 | radius_worst | texture_mean | concave points_mean |
+| 3 | concave points_mean | circularity | concave points_worst |
+| 4 | concave points_worst | concave points_worst | texture_mean |
+| 5 | area_worst | concave points_mean | perimeter_worst |
+
+The methods disagree on the top feature. Gain favours the "worst" size measurements, while
+permutation and SHAP favour the engineered radius growth (how much larger the worst nucleus
+is than the average one). **Concave points** (notches in the nuclear boundary) are in the top
+5 for all three, alongside nuclear size and texture. Beyond rank 1, the permutation scores
+are within their fold-to-fold noise, so their order there should not be over-read.
 
 ---
 
-## Key Features
+## Web demo
 
-- **Real-Time Browser Inference**: Client-side parameter evaluation providing zero-latency classification updates as sliders change.
-- **Interactive Parameter Controls**: Adjust primary parameters (radius, texture, perimeter, area, smoothness, compactness, concavity) and advanced standard error (SE) parameters.
-- **Sample Presets**: Quick-load buttons for **Most Benign Sample**, **Average Sample**, and **Most Malignant Sample**.
-- **Dataset Visualisations**: Integrated Matplotlib analysis charts highlighting feature distributions, box-plot comparisons, and decision importances.
-- **Model Evaluation Output**: Detailed performance reporting featuring highest fold metrics and 5-fold Stratified K-Fold cross-validation results.
+The demo is a static site (no server). It loads `model/browser_model.json`, the 746 trees of
+the trained booster (about 130 KB), and evaluates them in JavaScript:
+
+- **Same model as Python.** Split comparisons use float32 like XGBoost, and missing values
+  follow each split's default direction. A test runs all 569 dataset rows through the JS code
+  starting from the raw measurements, and requires every probability to match XGBoost within
+  1e-6 and every predicted class to match. A mutation test checks that changing a leaf
+  value, shifting the split thresholds or flipping the missing-value directions breaks that
+  match, so the test cannot pass trivially. The tests fail, rather than skip, if the model
+  files are missing.
+- **Inputs:** the 10 mean measurements are shown as sliders. The standard-error and worst
+  measurements are under "All features", and the 5 engineered features are computed live.
+  Presets load real dataset rows (a clear benign row, a clear malignant row, and the row the
+  model is least certain about, p = 0.75), and the page shows each row's true label.
+- **Charts**, drawn as SVG with no chart library.
+  - These update as the sliders move:
+    - a probability gauge;
+    - where the current sample falls on each feature's benign and malignant distributions;
+    - a scatter plot of the dataset with the sample marked;
+    - the features that pushed this prediction toward malignant or benign.
+  - These show the cross-validation results from `metrics.json`:
+    - importance bars (gain, permutation or SHAP);
+    - the ROC curve, confusion matrix and calibration curve;
+    - the per-fold metrics table.
+
+The demo uses a model refit on all 569 rows, so a dataset row's probability is an in-sample
+prediction. The metrics above come from the cross-validation folds.
 
 ---
 
-## Model Performance
-
-Trained using **XGBClassifier** with 5-Fold Stratified K-Fold Cross-Validation:
-
-### Highest Metrics Across Folds
-- **Accuracy**: `0.991228` (99.12%)
-- **ROC-AUC**: `1.000000` (100.0%)
-- **Precision**: `1.000000` (100.0%)
-- **Recall**: `1.000000` (100.0%)
-- **F1 Score**: `0.988235` (98.82%)
-
-### Mean Metrics Across Folds
-- **Accuracy**: `0.978932` (97.89%)
-- **ROC-AUC**: `0.994384` (99.44%)
-- **Precision**: `0.980783` (98.08%)
-- **Recall**: `0.962237` (96.22%)
-- **F1 Score**: `0.970881` (97.09%)
-
----
-
-## Repository Structure
+## Repository structure
 
 ```
 .
-├── main.py                # XGBoost training pipeline & cross-validation script
-├── train_and_export.py    # Feature extraction & model export script
-├── index.html             # Main web dashboard interface
-├── styles.css             # Styling rules for clean layout
-├── app.js                 # Realtime client-side inference engine & UI logic
-├── data.csv               # Wisconsin Breast Cancer Diagnostic Dataset
-├── model_config.json      # Model coefficients, stats, and sample presets
-├── vercel.json            # Deployment configuration for Vercel
-└── charts/                # Generated dataset distribution & comparison charts
+├── features.py            # the 5 engineered features (single definition)
+├── evaluate.py            # cross-validation, robustness checks, importances -> model/metrics.json
+├── nested_cv.py           # nested cross-validation used by evaluate.py
+├── export_model.py        # refit on all rows, export browser model, parity fixture, presets
+├── generate_charts.py     # regenerates every PNG in charts/ from data and metrics
+├── main.py                # quick 5-fold CV report (about 25 s)
+├── index.html, app.js, styles.css
+├── js/                    # feature engineering, tree evaluator, data loading, SVG charts, UI helpers
+├── model/                 # metrics.json, browser_model.json, xgb_model.json, presets.json, parity_fixture.json
+├── charts/                # 14 generated figures
+├── tests/py/              # pytest: reproducible metrics, export parity, charts, data integrity
+├── tests/js/              # node --test: JS/XGBoost parity, features, charts, UI helpers
+├── data.csv
+└── vercel.json
 ```
 
----
+## Running it
 
-## Local Setup & Running
+```bash
+git clone https://github.com/S-Srinivasan-06/Breast-Cancer-Detection-model.git
+cd Breast-Cancer-Detection-model
+python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt               # pinned versions that reproduce the numbers above
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/S-Srinivasan-06/Breast-Cancer-Detection-model.git
-   cd Breast-Cancer-Detection-model
-   ```
+python main.py               # 5-fold CV report
+python evaluate.py           # full metrics.json (about 15 min, includes repeated and nested CV)
+python export_model.py       # browser model, parity fixture and presets
+python generate_charts.py    # charts/
+python -m http.server 8000   # demo at http://localhost:8000 (must be served over HTTP)
+```
 
-2. **Run locally using Python's built-in HTTP server**:
-   ```bash
-   python -m http.server 8000
-   ```
-   Open **`http://localhost:8000`** in your browser.
+Tests (both run in CI on every push):
 
-3. **To retrain the Python model**:
-   ```bash
-   python main.py
-   ```
+```bash
+pytest -q                          # includes a test that the mean CV metrics are exactly 0.978932 / 0.994384
+node --test "tests/js/*.test.js"
+```
 
 ---
 
 ## License & Acknowledgments
 
-- **Dataset**: UCI Machine Learning Repository / Kaggle Wisconsin Breast Cancer Diagnostic.
-- **Disclaimer**: For educational & demonstration purposes only. Not intended for clinical diagnostic use.
+- **Dataset**: UCI Machine Learning Repository, Wisconsin Breast Cancer Diagnostic (also shipped with scikit-learn; a test checks `data.csv` matches it).
+- **Disclaimer**: For educational & demonstration purposes only. Not a medical device and not intended for clinical diagnostic use.
 
 </div>
