@@ -1,0 +1,9 @@
+# Pinned: these exact versions reproduce the reported 5-fold CV metrics
+# (mean accuracy 0.978932, mean ROC-AUC 0.994384, seed 10).
+xgboost==3.4.1
+scikit-learn==1.9.1
+pandas==3.1.1
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+shap==0.54.1
