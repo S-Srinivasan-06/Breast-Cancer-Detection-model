@@ -1,0 +1,298 @@
+{
+ "note": "Real rows of data.csv. proba comes from the booster refit on all 569 rows, so it is an in-sample probability.",
+ "presets": {
+  "confident_benign": {
+   "id": 89382602,
+   "true_label": "B",
+   "proba": 2.6279760277247988e-05,
+   "features": {
+    "radius_mean": 12.76,
+    "texture_mean": 13.37,
+    "perimeter_mean": 82.29,
+    "area_mean": 504.1,
+    "smoothness_mean": 0.08794,
+    "compactness_mean": 0.07948,
+    "concavity_mean": 0.04052,
+    "concave points_mean": 0.02548,
+    "symmetry_mean": 0.1601,
+    "fractal_dimension_mean": 0.0614,
+    "radius_se": 0.3265,
+    "texture_se": 0.6594,
+    "perimeter_se": 2.346,
+    "area_se": 25.18,
+    "smoothness_se": 0.006494,
+    "compactness_se": 0.02768,
+    "concavity_se": 0.03137,
+    "concave points_se": 0.01069,
+    "symmetry_se": 0.01731,
+    "fractal_dimension_se": 0.004392,
+    "radius_worst": 14.19,
+    "texture_worst": 16.4,
+    "perimeter_worst": 92.04,
+    "area_worst": 618.8,
+    "smoothness_worst": 0.1194,
+    "compactness_worst": 0.2208,
+    "concavity_worst": 0.1769,
+    "concave points_worst": 0.08411,
+    "symmetry_worst": 0.2564,
+    "fractal_dimension_worst": 0.08253
+   }
+  },
+  "confident_malignant": {
+   "id": 887549,
+   "true_label": "M",
+   "proba": 0.9999675750732422,
+   "features": {
+    "radius_mean": 20.31,
+    "texture_mean": 27.06,
+    "perimeter_mean": 132.9,
+    "area_mean": 1288.0,
+    "smoothness_mean": 0.1,
+    "compactness_mean": 0.1088,
+    "concavity_mean": 0.1519,
+    "concave points_mean": 0.09333,
+    "symmetry_mean": 0.1814,
+    "fractal_dimension_mean": 0.05572,
+    "radius_se": 0.3977,
+    "texture_se": 1.033,
+    "perimeter_se": 2.587,
+    "area_se": 52.34,
+    "smoothness_se": 0.005043,
+    "compactness_se": 0.01578,
+    "concavity_se": 0.02117,
+    "concave points_se": 0.008185,
+    "symmetry_se": 0.01282,
+    "fractal_dimension_se": 0.001892,
+    "radius_worst": 24.33,
+    "texture_worst": 39.16,
+    "perimeter_worst": 162.3,
+    "area_worst": 1844.0,
+    "smoothness_worst": 0.1522,
+    "compactness_worst": 0.2945,
+    "concavity_worst": 0.3788,
+    "concave points_worst": 0.1697,
+    "symmetry_worst": 0.3151,
+    "fractal_dimension_worst": 0.07999
+   }
+  },
+  "borderline": {
+   "id": 892189,
+   "true_label": "M",
+   "proba": 0.749674379825592,
+   "features": {
+    "radius_mean": 11.76,
+    "texture_mean": 18.14,
+    "perimeter_mean": 75.0,
+    "area_mean": 431.1,
+    "smoothness_mean": 0.09968,
+    "compactness_mean": 0.05914,
+    "concavity_mean": 0.02685,
+    "concave points_mean": 0.03515,
+    "symmetry_mean": 0.1619,
+    "fractal_dimension_mean": 0.06287,
+    "radius_se": 0.645,
+    "texture_se": 2.105,
+    "perimeter_se": 4.138,
+    "area_se": 49.11,
+    "smoothness_se": 0.005596,
+    "compactness_se": 0.01005,
+    "concavity_se": 0.01272,
+    "concave points_se": 0.01432,
+    "symmetry_se": 0.01575,
+    "fractal_dimension_se": 0.002758,
+    "radius_worst": 13.36,
+    "texture_worst": 23.39,
+    "perimeter_worst": 85.1,
+    "area_worst": 553.6,
+    "smoothness_worst": 0.1137,
+    "compactness_worst": 0.07974,
+    "concavity_worst": 0.0612,
+    "concave points_worst": 0.0716,
+    "symmetry_worst": 0.1978,
+    "fractal_dimension_worst": 0.06915
+   }
+  }
+ },
+ "feature_ranges": {
+  "radius_mean": {
+   "min": 6.981,
+   "max": 28.11,
+   "median": 13.37,
+   "step": 0.1
+  },
+  "texture_mean": {
+   "min": 9.71,
+   "max": 39.28,
+   "median": 18.84,
+   "step": 0.1
+  },
+  "perimeter_mean": {
+   "min": 43.79,
+   "max": 188.5,
+   "median": 86.24,
+   "step": 0.1
+  },
+  "area_mean": {
+   "min": 143.5,
+   "max": 2501.0,
+   "median": 551.1,
+   "step": 10.0
+  },
+  "smoothness_mean": {
+   "min": 0.05263,
+   "max": 0.1634,
+   "median": 0.09587,
+   "step": 0.0001
+  },
+  "compactness_mean": {
+   "min": 0.01938,
+   "max": 0.3454,
+   "median": 0.09263,
+   "step": 0.001
+  },
+  "concavity_mean": {
+   "min": 0.0,
+   "max": 0.4268,
+   "median": 0.06154,
+   "step": 0.001
+  },
+  "concave points_mean": {
+   "min": 0.0,
+   "max": 0.2012,
+   "median": 0.0335,
+   "step": 0.001
+  },
+  "symmetry_mean": {
+   "min": 0.106,
+   "max": 0.304,
+   "median": 0.1792,
+   "step": 0.0001
+  },
+  "fractal_dimension_mean": {
+   "min": 0.04996,
+   "max": 0.09744,
+   "median": 0.06154,
+   "step": 0.0001
+  },
+  "radius_se": {
+   "min": 0.1115,
+   "max": 2.873,
+   "median": 0.3242,
+   "step": 0.01
+  },
+  "texture_se": {
+   "min": 0.3602,
+   "max": 4.885,
+   "median": 1.108,
+   "step": 0.01
+  },
+  "perimeter_se": {
+   "min": 0.757,
+   "max": 21.98,
+   "median": 2.287,
+   "step": 0.1
+  },
+  "area_se": {
+   "min": 6.802,
+   "max": 542.2,
+   "median": 24.53,
+   "step": 1.0
+  },
+  "smoothness_se": {
+   "min": 0.001713,
+   "max": 0.03113,
+   "median": 0.00638,
+   "step": 0.0001
+  },
+  "compactness_se": {
+   "min": 0.002252,
+   "max": 0.1354,
+   "median": 0.02045,
+   "step": 0.0001
+  },
+  "concavity_se": {
+   "min": 0.0,
+   "max": 0.396,
+   "median": 0.02589,
+   "step": 0.001
+  },
+  "concave points_se": {
+   "min": 0.0,
+   "max": 0.05279,
+   "median": 0.01093,
+   "step": 0.0001
+  },
+  "symmetry_se": {
+   "min": 0.007882,
+   "max": 0.07895,
+   "median": 0.01873,
+   "step": 0.0001
+  },
+  "fractal_dimension_se": {
+   "min": 0.0008948,
+   "max": 0.02984,
+   "median": 0.003187,
+   "step": 0.0001
+  },
+  "radius_worst": {
+   "min": 7.93,
+   "max": 36.04,
+   "median": 14.97,
+   "step": 0.1
+  },
+  "texture_worst": {
+   "min": 12.02,
+   "max": 49.54,
+   "median": 25.41,
+   "step": 0.1
+  },
+  "perimeter_worst": {
+   "min": 50.41,
+   "max": 251.2,
+   "median": 97.66,
+   "step": 1.0
+  },
+  "area_worst": {
+   "min": 185.2,
+   "max": 4254.0,
+   "median": 686.5,
+   "step": 10.0
+  },
+  "smoothness_worst": {
+   "min": 0.07117,
+   "max": 0.2226,
+   "median": 0.1313,
+   "step": 0.0001
+  },
+  "compactness_worst": {
+   "min": 0.02729,
+   "max": 1.058,
+   "median": 0.2119,
+   "step": 0.001
+  },
+  "concavity_worst": {
+   "min": 0.0,
+   "max": 1.252,
+   "median": 0.2267,
+   "step": 0.001
+  },
+  "concave points_worst": {
+   "min": 0.0,
+   "max": 0.291,
+   "median": 0.09993,
+   "step": 0.001
+  },
+  "symmetry_worst": {
+   "min": 0.1565,
+   "max": 0.6638,
+   "median": 0.2822,
+   "step": 0.001
+  },
+  "fractal_dimension_worst": {
+   "min": 0.05504,
+   "max": 0.2075,
+   "median": 0.08004,
+   "step": 0.0001
+  }
+ }
+}
