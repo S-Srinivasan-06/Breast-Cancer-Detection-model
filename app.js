@@ -1,211 +1,274 @@
-// ── Model parameters (Trained Classifier) ──────────────────
-const MODEL = {
-  // "primary" shown by default, "advanced" shown in dropdown
-  primary: [
-    "radius_mean", "texture_mean", "perimeter_mean", "area_mean",
-    "smoothness_mean", "compactness_mean", "concavity_mean"
-  ],
-  advanced: [
-    "concave_points_mean", "symmetry_mean", "fractal_dimension_mean",
-    "radius_se", "texture_se", "perimeter_se", "area_se",
-    "smoothness_se", "compactness_se", "concavity_se",
-    "concave_points_se", "symmetry_se", "fractal_dimension_se"
-  ],
-  labels: {
-    "radius_mean":            "Mean Radius (mm)",
-    "texture_mean":           "Mean Texture",
-    "perimeter_mean":         "Mean Perimeter (mm)",
-    "area_mean":              "Mean Area (mm²)",
-    "smoothness_mean":        "Mean Smoothness",
-    "compactness_mean":       "Mean Compactness",
-    "concavity_mean":         "Mean Concavity",
-    "concave_points_mean":    "Mean Concave Points",
-    "symmetry_mean":          "Mean Symmetry",
-    "fractal_dimension_mean": "Mean Fractal Dim.",
-    "radius_se":              "Radius SE",
-    "texture_se":             "Texture SE",
-    "perimeter_se":           "Perimeter SE",
-    "area_se":                "Area SE",
-    "smoothness_se":          "Smoothness SE",
-    "compactness_se":         "Compactness SE",
-    "concavity_se":           "Concavity SE",
-    "concave_points_se":      "Concave Points SE",
-    "symmetry_se":            "Symmetry SE",
-    "fractal_dimension_se":   "Fractal Dim. SE"
-  },
-  intercept: -0.5256839982761035,
-  // coefficients aligned to features in order: primary + advanced
-  // (only 10 primary+mean features used for inference, same as trained model)
-  // The 10 trained features map exactly to this list:
-  trainedFeatures: [
-    "radius_mean", "texture_mean", "perimeter_mean", "area_mean",
-    "smoothness_mean", "compactness_mean", "concavity_mean",
-    "concave_points_mean", "symmetry_mean", "fractal_dimension_mean"
-  ],
-  coefficients: [
-    1.0518048043681918,
-    1.4898594141110502,
-    0.9236708353618363,
-    1.2206644250617806,
-    1.1441284004537842,
-    -0.2803856291609571,
-    0.8804866253880916,
-    1.6624827936124507,
-    0.431303418553719,
-    -0.4120452571077299
-  ],
-  stats: {
-    "radius_mean":            { min: 6.98,   max: 28.11,  mean: 14.166, std: 3.575,   step: 0.1   },
-    "texture_mean":           { min: 9.71,   max: 39.28,  mean: 19.418, std: 4.286,   step: 0.1   },
-    "perimeter_mean":         { min: 43.79,  max: 188.5,  mean: 92.216, std: 24.690,  step: 0.5   },
-    "area_mean":              { min: 143.5,  max: 2501.0, mean: 659.578,std: 360.022, step: 5.0   },
-    "smoothness_mean":        { min: 0.052,  max: 0.163,  mean: 0.096,  std: 0.014,   step: 0.001 },
-    "compactness_mean":       { min: 0.019,  max: 0.345,  mean: 0.104,  std: 0.054,   step: 0.001 },
-    "concavity_mean":         { min: 0.0,    max: 0.427,  mean: 0.089,  std: 0.082,   step: 0.001 },
-    "concave_points_mean":    { min: 0.0,    max: 0.201,  mean: 0.049,  std: 0.040,   step: 0.001 },
-    "symmetry_mean":          { min: 0.106,  max: 0.304,  mean: 0.181,  std: 0.028,   step: 0.001 },
-    "fractal_dimension_mean": { min: 0.050,  max: 0.097,  mean: 0.063,  std: 0.007,   step: 0.001 },
-    // SE features — approximate stats from dataset
-    "radius_se":              { min: 0.11,   max: 2.87,   mean: 0.405,  std: 0.277,   step: 0.01  },
-    "texture_se":             { min: 0.36,   max: 4.88,   mean: 1.217,  std: 0.552,   step: 0.01  },
-    "perimeter_se":           { min: 0.76,   max: 21.98,  mean: 2.867,  std: 2.022,   step: 0.1   },
-    "area_se":                { min: 6.80,   max: 542.2,  mean: 40.337, std: 45.491,  step: 0.5   },
-    "smoothness_se":          { min: 0.002,  max: 0.031,  mean: 0.007,  std: 0.003,   step: 0.001 },
-    "compactness_se":         { min: 0.002,  max: 0.135,  mean: 0.025,  std: 0.018,   step: 0.001 },
-    "concavity_se":           { min: 0.0,    max: 0.396,  mean: 0.032,  std: 0.030,   step: 0.001 },
-    "concave_points_se":      { min: 0.0,    max: 0.053,  mean: 0.012,  std: 0.006,   step: 0.001 },
-    "symmetry_se":            { min: 0.008,  max: 0.079,  mean: 0.020,  std: 0.008,   step: 0.001 },
-    "fractal_dimension_se":   { min: 0.001,  max: 0.030,  mean: 0.004,  std: 0.004,   step: 0.001 }
-  },
-  // Extreme samples from the actual dataset
-  samples: {
-    // Most benign: smallest radius, low concavity
-    benign: {
-      "radius_mean": 6.981, "texture_mean": 13.43, "perimeter_mean": 43.79, "area_mean": 143.5,
-      "smoothness_mean": 0.1170, "compactness_mean": 0.07568, "concavity_mean": 0.0,
-      "concave_points_mean": 0.0, "symmetry_mean": 0.1930, "fractal_dimension_mean": 0.07818,
-      "radius_se": 0.284, "texture_se": 0.920, "perimeter_se": 1.935, "area_se": 14.96,
-      "smoothness_se": 0.011, "compactness_se": 0.021, "concavity_se": 0.023,
-      "concave_points_se": 0.009, "symmetry_se": 0.026, "fractal_dimension_se": 0.007
-    },
-    // Most malignant: largest radius, high concavity
-    malignant: {
-      "radius_mean": 28.11, "texture_mean": 29.40, "perimeter_mean": 188.5, "area_mean": 2501.0,
-      "smoothness_mean": 0.1275, "compactness_mean": 0.2736, "concavity_mean": 0.4268,
-      "concave_points_mean": 0.2012, "symmetry_mean": 0.2650, "fractal_dimension_mean": 0.07781,
-      "radius_se": 2.873, "texture_se": 4.885, "perimeter_se": 21.98, "area_se": 542.2,
-      "smoothness_se": 0.031, "compactness_se": 0.135, "concavity_se": 0.396,
-      "concave_points_se": 0.053, "symmetry_se": 0.079, "fractal_dimension_se": 0.030
-    },
-    // Average case: dataset means across all samples
-    average: {
-      "radius_mean": 14.166, "texture_mean": 19.418, "perimeter_mean": 92.216, "area_mean": 659.578,
-      "smoothness_mean": 0.096, "compactness_mean": 0.104, "concavity_mean": 0.089,
-      "concave_points_mean": 0.049, "symmetry_mean": 0.181, "fractal_dimension_mean": 0.063,
-      "radius_se": 0.405, "texture_se": 1.217, "perimeter_se": 2.867, "area_se": 40.337,
-      "smoothness_se": 0.007, "compactness_se": 0.025, "concavity_se": 0.032,
-      "concave_points_se": 0.012, "symmetry_se": 0.020, "fractal_dimension_se": 0.004
-    }
-  }
+// Demo wiring: loads the real XGBoost trees (model/browser_model.json), builds the
+// sliders, and re-renders the prediction and live charts on every input.
+import { RAW_FEATURES, ENGINEERED_FEATURES, engineer } from "./js/features.js";
+import { predictFeatures } from "./js/xgb.js";
+import { parseDataCsv } from "./js/data.js";
+import {
+  COLORS, gaugeSvg, histogramSvg, scatterSvg, importanceBarsSvg, rocSvg, confusionSvg,
+  calibrationSvg, percentileRank, sortedCopy, fmt,
+} from "./js/charts.js";
+import {
+  GROUPS, featuresInGroup, labelFor, decimalsForStep, featureRanges, plausibilityWarnings,
+  occlusionContributions, normalizePresets, labelName, pct, foldTable, importanceItems,
+} from "./js/ui.js";
+
+const $ = (id) => document.getElementById(id);
+
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return r.json();
+}
+
+const app = {
+  model: null,
+  rows: [],
+  ranges: {},
+  medians: [],
+  values: new Array(RAW_FEATURES.length).fill(0), // current raw values (the single source of truth)
+  source: null, // {id, label} while the sliders equal a real row
+  presets: [],
+  metrics: null,
+  sorted: {}, // per feature, per class: sorted values
+  dirty: false,
+  inputs: {}, // name -> {range, num}
 };
 
-// ── DOM refs ──────────────────────────────────────────────────────────────
-const resultCard      = document.getElementById("result-card");
-const badge           = document.getElementById("prediction-badge");
-const probMalignantTx = document.getElementById("prob-malignant-text");
-const probBenignTx    = document.getElementById("prob-benign-text");
-const barMalignant    = document.getElementById("bar-malignant");
-const barBenign       = document.getElementById("bar-benign");
-const primaryCont     = document.getElementById("primary-sliders");
-const advancedCont    = document.getElementById("advanced-sliders");
+// ---------- sliders ----------
 
-// ── Build a slider card ───────────────────────────────────────────────────
-function buildSlider(id, container) {
-  const s    = MODEL.stats[id];
-  const lbl  = MODEL.labels[id] || id;
-  const decs = s.step < 0.01 ? 4 : s.step < 1 ? 3 : 1;
-  const def  = s.mean.toFixed(decs);
+function fmtValue(name, v) {
+  return Number(v).toFixed(decimalsForStep(app.ranges[name].step));
+}
 
+// Feature names such as "concave points_mean" contain spaces, which are not valid in
+// element ids or CSS selectors, so ids are built from a slug.
+const slug = (name) => name.replace(/[^A-Za-z0-9_-]/g, "_");
+
+function buildSlider(name, container) {
+  const r = app.ranges[name];
+  const id = slug(name);
   const card = document.createElement("div");
   card.className = "slider-card";
   card.innerHTML = `
     <div class="slider-header">
-      <label>${lbl}</label>
-      <input type="number" id="num-${id}" value="${def}" min="${s.min}" max="${s.max}" step="${s.step}">
+      <label for="num-${id}">${labelFor(name)}</label>
+      <input type="number" id="num-${id}" min="${r.min}" max="${r.max}" step="${r.step}">
     </div>
-    <input type="range" id="sl-${id}" value="${def}" min="${s.min}" max="${s.max}" step="${s.step}">
-    <div class="slider-footer">
-      <span>${s.min}</span>
-      <span>${s.max}</span>
-    </div>
-  `;
+    <input type="range" id="sl-${id}" aria-label="${labelFor(name)}" min="${r.min}" max="${r.max}" step="${r.step}">
+    <div class="slider-footer"><span>${fmt(r.min)}</span><span>${fmt(r.max)}</span></div>`;
   container.appendChild(card);
-
-  const range = document.getElementById(`sl-${id}`);
-  const num   = document.getElementById(`num-${id}`);
-
-  range.addEventListener("input", e => { num.value = e.target.value; classify(); });
-  num.addEventListener("input",   e => { range.value = e.target.value; classify(); });
+  const range = card.querySelector(`#sl-${id}`);
+  const num = card.querySelector(`#num-${id}`);
+  app.inputs[name] = { range, num };
+  const idx = RAW_FEATURES.indexOf(name);
+  const set = (v, from) => {
+    if (!Number.isFinite(v)) return;
+    app.values[idx] = v;
+    if (from !== "range") range.value = v;
+    if (from !== "num") num.value = fmtValue(name, v);
+    app.source = null;
+    schedule();
+  };
+  range.addEventListener("input", (e) => set(parseFloat(e.target.value), "range"));
+  num.addEventListener("input", (e) => set(parseFloat(e.target.value), "num"));
 }
 
-// ── Render all sliders ────────────────────────────────────────────────────
-MODEL.primary.forEach(id => buildSlider(id, primaryCont));
-MODEL.advanced.forEach(id => buildSlider(id, advancedCont));
-
-// ── Load a sample into all controls ──────────────────────────────────────
-function loadSample(sampleObj) {
-  const allIds = [...MODEL.primary, ...MODEL.advanced];
-  allIds.forEach(id => {
-    const val = sampleObj[id];
-    if (val === undefined) return;
-    const s    = MODEL.stats[id];
-    const decs = s.step < 0.01 ? 4 : s.step < 1 ? 3 : 1;
-    const fmt  = parseFloat(val).toFixed(decs);
-    const num   = document.getElementById(`num-${id}`);
-    const range = document.getElementById(`sl-${id}`);
-    if (num)   num.value   = fmt;
-    if (range) range.value = fmt;
+function setAll(raw) {
+  RAW_FEATURES.forEach((name, i) => {
+    app.values[i] = raw[i];
+    const { range, num } = app.inputs[name];
+    range.value = raw[i];
+    num.value = fmtValue(name, raw[i]);
   });
-  classify();
 }
 
-// ── Preset buttons ────────────────────────────────────────────────────────
-document.getElementById("btn-benign").addEventListener("click",    () => loadSample(MODEL.samples.benign));
-document.getElementById("btn-malignant").addEventListener("click", () => loadSample(MODEL.samples.malignant));
-document.getElementById("btn-average").addEventListener("click",   () => loadSample(MODEL.samples.average));
+function loadRow(row) {
+  setAll(row.raw);
+  app.source = { id: row.id, label: row.label };
+  render();
+}
 
-// ── Classification ────────────────────────────────────────────────────────
-function classify() {
-  let logit = MODEL.intercept;
+// ---------- rendering ----------
 
-  MODEL.trainedFeatures.forEach((id, i) => {
-    const num = document.getElementById(`num-${id}`);
-    const val = parseFloat(num?.value);
-    const s   = MODEL.stats[id];
-    const v   = isNaN(val) ? s.mean : val;
-    logit += ((v - s.mean) / s.std) * MODEL.coefficients[i];
+let pending = false;
+function schedule() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => { pending = false; render(); });
+}
+
+function render() {
+  if (!app.model) return;
+  const feats = engineer(app.values);
+  const out = predictFeatures(app.model, feats);
+  const pM = out.proba;
+
+  $("prob-malignant-text").textContent = pct(pM);
+  $("prob-benign-text").textContent = pct(1 - pM);
+  $("bar-malignant").style.width = `${(pM * 100).toFixed(1)}%`;
+  $("bar-benign").style.width = `${((1 - pM) * 100).toFixed(1)}%`;
+  const mal = out.label === 1;
+  $("prediction-badge").textContent = mal ? "MALIGNANT" : "BENIGN";
+  $("prediction-badge").className = `prediction-badge ${mal ? "is-malignant" : "is-benign"}`;
+  $("result-card").className = `result-card ${mal ? "state-malignant" : "state-benign"}`;
+  $("sample-source").textContent = app.source
+    ? `Real dataset row id ${app.source.id}, true label ${labelName(app.source.label)}`
+    : "Edited values (no longer a dataset row)";
+  const g = gaugeSvg(pM);
+  $("gauge").innerHTML = g;
+  $("gauge-big").innerHTML = gaugeSvg(pM, { width: 320, height: 70 });
+
+  const warn = plausibilityWarnings(app.values);
+  const wEl = $("warnings");
+  wEl.hidden = warn.length === 0;
+  wEl.innerHTML = warn.length
+    ? `<strong>Unusual combination</strong><ul>${warn.map((w) => `<li>${w}</li>`).join("")}</ul>`
+    : "";
+
+  $("engineered-list").innerHTML = ENGINEERED_FEATURES
+    .map((n, i) => `<dt>${n.replace(/_/g, " ")}</dt><dd>${Number.isFinite(feats[30 + i]) ? fmt(feats[30 + i], 4) : String(feats[30 + i])}</dd>`)
+    .join("");
+
+  renderContrib();
+  renderHistogram();
+  renderScatter();
+}
+
+function renderContrib() {
+  const top = occlusionContributions(app.model, app.values, app.medians).slice(0, 6);
+  const maxAbs = Math.max(1e-9, ...top.map((t) => Math.abs(t.delta)));
+  $("contrib").innerHTML = top.map((t) => {
+    const w = (Math.abs(t.delta) / maxAbs) * 50;
+    const side = t.delta >= 0 ? `left:50%;background:${COLORS.malignant}` : `right:50%;background:${COLORS.benign}`;
+    return `<div class="contrib-row"><span class="contrib-name">${labelFor(t.name)}</span>
+      <span class="contrib-track"><span class="contrib-mid"></span><span class="contrib-bar" style="width:${w.toFixed(1)}%;${side}"></span></span>
+      <span class="contrib-val">${t.delta >= 0 ? "+" : ""}${t.delta.toFixed(2)}</span></div>`;
+  }).join("");
+}
+
+function classSets(idx) {
+  return [0, 1].map((c) => app.rows.filter((r) => r.label === c).map((r) => r.raw[idx]));
+}
+
+function renderHistogram() {
+  const name = $("hist-feature").value;
+  const idx = RAW_FEATURES.indexOf(name);
+  const [ben, mal] = (app.sorted[name] ||= classSets(idx).map(sortedCopy));
+  const cur = app.values[idx];
+  $("hist-chart").innerHTML = histogramSvg({
+    classes: [{ name: "Benign", color: COLORS.benign, values: ben }, { name: "Malignant", color: COLORS.malignant, values: mal }],
+    current: cur, label: labelFor(name),
   });
+  $("hist-caption").textContent =
+    `Current value ${fmt(cur, 4)}: ${percentileRank(ben, cur).toFixed(0)}th percentile of benign rows, ` +
+    `${percentileRank(mal, cur).toFixed(0)}th percentile of malignant rows.`;
+}
 
-  const pMal = 1 / (1 + Math.exp(-logit));
-  const pBen = 1 - pMal;
-  const malPct = (pMal * 100).toFixed(1);
-  const benPct = (pBen * 100).toFixed(1);
+function renderScatter() {
+  const xi = RAW_FEATURES.indexOf($("sc-x").value), yi = RAW_FEATURES.indexOf($("sc-y").value);
+  $("scatter-chart").innerHTML = scatterSvg({
+    points: app.rows.map((r) => ({ x: r.raw[xi], y: r.raw[yi], cls: r.label })),
+    current: { x: app.values[xi], y: app.values[yi] },
+    xLabel: labelFor(RAW_FEATURES[xi]), yLabel: labelFor(RAW_FEATURES[yi]),
+    classColors: [COLORS.benign, COLORS.malignant],
+  });
+}
 
-  probMalignantTx.textContent = `${malPct}%`;
-  probBenignTx.textContent    = `${benPct}%`;
-  barMalignant.style.width    = `${malPct}%`;
-  barBenign.style.width       = `${benPct}%`;
+// ---------- static panels from metrics.json ----------
 
-  if (pMal >= 0.5) {
-    badge.textContent = "MALIGNANT";
-    badge.className   = "prediction-badge is-malignant";
-    resultCard.className = "result-card state-malignant";
-  } else {
-    badge.textContent = "BENIGN";
-    badge.className   = "prediction-badge is-benign";
-    resultCard.className = "result-card state-benign";
+function renderMetrics() {
+  const m = app.metrics;
+  if (!m) {
+    $("metrics-table").innerHTML = `<p class="section-desc">Metrics file (model/metrics.json) could not be loaded.</p>`;
+    return;
   }
+  const t = foldTable(m);
+  const tr = (cells, tag = "td", cls = "") => `<tr${cls ? ` class="${cls}"` : ""}>${cells.map((c) => `<${tag}>${c}</${tag}>`).join("")}</tr>`;
+  $("metrics-table").innerHTML = `<table class="metrics-table"><thead>${tr(t.head, "th")}</thead><tbody>${t.rows.map((r) => tr(r)).join("")}${tr(t.mean, "td", "row-mean")}${tr(t.std, "td", "row-std")}</tbody></table>`;
+  const extra = [];
+  const p = m.cv && m.cv.pooled_oof;
+  if (p && Number.isFinite(p.roc_auc)) extra.push(`Pooled out-of-fold ROC-AUC ${p.roc_auc.toFixed(4)}.`);
+  const rc = m.repeated_cv;
+  if (rc) extra.push(`Repeated CV (${rc.n_repeats} seeds): accuracy ${rc.accuracy_mean.toFixed(4)} ± ${rc.accuracy_std.toFixed(4)}, ROC-AUC ${rc.roc_auc_mean.toFixed(4)} ± ${rc.roc_auc_std.toFixed(4)}.`);
+  extra.push("Per-fold values are shown as they are; fold 3 is the weakest. Mean and standard deviation are over the five folds.");
+  $("metrics-extra").textContent = extra.join(" ");
+
+  if (m.roc) $("roc-chart").innerHTML = rocSvg({ fpr: m.roc.fpr, tpr: m.roc.tpr, auc: m.roc.auc });
+  if (p && p.confusion) $("cm-chart").innerHTML = confusionSvg({ confusion: p.confusion });
+  if (m.calibration) $("cal-chart").innerHTML = calibrationSvg({ meanPred: m.calibration.bin_mean_pred, fracPos: m.calibration.bin_frac_pos });
+  renderImportance();
 }
 
-// ── Boot with most malignant sample ──────────────────────────────────────
-loadSample(MODEL.samples.malignant);
+function renderImportance() {
+  if (!app.metrics || !app.metrics.importance) return;
+  const kind = $("imp-kind").value;
+  $("imp-chart").innerHTML = importanceBarsSvg({ items: importanceItems(app.metrics, kind, 12) });
+  const desc = {
+    gain: "Average loss reduction of splits on each feature in the booster refit on all 569 rows.",
+    permutation: "Drop in the held-out score when a feature is shuffled; bars show the mean over folds with the standard deviation.",
+    shap: "Mean absolute SHAP value over the dataset.",
+  };
+  $("imp-caption").textContent = `${desc[kind]} Top 12 of 35.`;
+}
+
+// ---------- boot ----------
+
+function fillSelects() {
+  const opts = RAW_FEATURES.map((n) => `<option value="${n}">${labelFor(n)}</option>`).join("");
+  for (const id of ["hist-feature", "sc-x", "sc-y"]) $(id).innerHTML = opts;
+  $("hist-feature").value = "radius_mean";
+  $("sc-x").value = "radius_mean";
+  $("sc-y").value = "concave points_mean";
+  for (const id of ["hist-feature", "sc-x", "sc-y"]) $(id).addEventListener("change", () => { renderHistogram(); renderScatter(); });
+  $("imp-kind").addEventListener("change", renderImportance);
+}
+
+function showError(msg) {
+  const el = $("load-error");
+  el.hidden = false;
+  el.textContent = msg;
+}
+
+async function main() {
+  fillSelects();
+  let csv;
+  try {
+    [app.model, csv] = await Promise.all([
+      getJson("model/browser_model.json"),
+      fetch("data.csv").then((r) => { if (!r.ok) throw new Error(`data.csv: HTTP ${r.status}`); return r.text(); }),
+    ]);
+  } catch (e) {
+    showError(`The model or dataset could not be loaded (${e.message}). Serve the folder over HTTP and reload; the demo cannot run without model/browser_model.json and data.csv.`);
+    return;
+  }
+  app.rows = parseDataCsv(csv);
+  app.ranges = featureRanges(app.rows);
+  app.medians = RAW_FEATURES.map((n) => app.ranges[n].median);
+  for (const g of GROUPS) featuresInGroup(g).forEach((n) => buildSlider(n, $(`sliders-${g}`)));
+
+  const [presets, metrics] = await Promise.all([
+    getJson("model/presets.json").catch(() => null),
+    getJson("model/metrics.json").catch(() => null),
+  ]);
+  app.metrics = metrics;
+
+  const byId = new Map(app.rows.map((r) => [r.id, r]));
+  const names = { benign: "Clear benign row", malignant: "Clear malignant row", borderline: "Least certain row" };
+  app.presets = presets ? normalizePresets(presets).filter((p) => byId.has(p.id)) : [];
+  const bar = $("preset-bar");
+  for (const p of app.presets) {
+    const kind = Object.keys(names).find((k) => p.key.toLowerCase().includes(k.slice(0, 5)));
+    const b = document.createElement("button");
+    b.className = `preset-btn preset-${kind || "average"}`;
+    b.textContent = `${names[kind] || p.key} (id ${p.id})`;
+    b.addEventListener("click", () => loadRow(byId.get(p.id)));
+    bar.appendChild(b);
+  }
+  if (!app.presets.length) bar.querySelector(".preset-hint").textContent = "Presets unavailable (model/presets.json missing); showing the first dataset row.";
+
+  const start = (app.presets.find((p) => /malig/i.test(p.key)) || { id: app.rows[0].id }).id;
+  loadRow(byId.get(start));
+  renderMetrics();
+}
+
+main();

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Breast Cancer Classifier</title>
-  <meta name="description" content="Breast Cancer classification tool based upon the UCI Breast Cancer Wisconsin (Diagnostic) Dataset.">
+  <title>Breast Cancer Detection Demo</title>
+  <meta name="description" content="Interactive demo of an XGBoost classifier trained on the UCI Breast Cancer Wisconsin (Diagnostic) dataset. The trees are evaluated in your browser. Educational use only.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,15 +15,17 @@
   <header class="site-header">
     <div class="header-inner">
       <div>
-        <h1>Breast Cancer Classifier</h1>
-        <p class="dataset-notice">This classification tool is based upon the <a href="https://archive.ics.uci.edu/ml/datasets/Breast+Cancer+Wisconsin+(Diagnostic)" target="_blank">UCI Breast Cancer Wisconsin (Diagnostic) Dataset</a>.</p>
+        <h1>Breast Cancer Detection Demo</h1>
+        <p class="dataset-notice">An XGBoost classifier trained on the <a href="https://archive.ics.uci.edu/ml/datasets/Breast+Cancer+Wisconsin+(Diagnostic)" target="_blank" rel="noopener">UCI Breast Cancer Wisconsin (Diagnostic) dataset</a>, evaluated in your browser.</p>
       </div>
     </div>
   </header>
 
   <main class="page-main">
 
-    <!-- ── Definitions ──────────────────────────────────────────── -->
+    <p class="disclaimer" role="note"><strong>Not a medical device.</strong> This is an educational demonstration of a machine-learning model on a small public research dataset. It must not be used to diagnose, screen or make any health decision.</p>
+
+    <!-- Definitions -->
     <section class="definitions">
       <div class="def-card benign-card">
         <div>
@@ -39,42 +41,45 @@
       </div>
     </section>
 
-    <!-- ── Classifier ──────────────────────────────────────────── -->
+    <!-- Classifier -->
     <section class="classifier-section">
+      <div id="load-error" class="load-error" hidden></div>
       <div class="classifier-layout">
 
-        <!-- Left: Controls -->
         <div class="controls-col">
-
-          <!-- Preset buttons -->
-          <div class="preset-bar">
-            <button id="btn-benign" class="preset-btn preset-benign">Load Most Benign Sample</button>
-            <button id="btn-average" class="preset-btn preset-average">Load Average Sample</button>
-            <button id="btn-malignant" class="preset-btn preset-malignant">Load Most Malignant Sample</button>
+          <div class="preset-bar" id="preset-bar">
+            <span class="preset-hint">Load a real dataset row:</span>
           </div>
 
-          <!-- Primary parameters -->
-          <div class="param-group-label">Primary Parameters</div>
-          <div id="primary-sliders" class="sliders-flex"></div>
+          <div class="param-group-label">Mean features</div>
+          <div id="sliders-mean" class="sliders-flex"></div>
 
-          <!-- Advanced toggle -->
           <details class="advanced-section">
-            <summary class="advanced-toggle">Advanced Parameters <span class="toggle-arrow">▾</span></summary>
-            <div id="advanced-sliders" class="sliders-flex" style="margin-top:0.75rem;"></div>
+            <summary class="advanced-toggle">All features (standard error and worst) <span class="toggle-arrow">&#9662;</span></summary>
+            <div class="param-group-label group-gap">Standard error features</div>
+            <div id="sliders-se" class="sliders-flex"></div>
+            <div class="param-group-label group-gap">Worst features</div>
+            <div id="sliders-worst" class="sliders-flex"></div>
           </details>
 
+          <details class="advanced-section">
+            <summary class="advanced-toggle">Engineered features (computed from the sliders) <span class="toggle-arrow">&#9662;</span></summary>
+            <dl id="engineered-list" class="engineered-list"></dl>
+          </details>
         </div>
 
-        <!-- Right: Result -->
         <div class="result-col">
           <div id="result-card" class="result-card">
             <div class="result-label">Prediction</div>
-            <div id="prediction-badge" class="prediction-badge">—</div>
+            <div id="prediction-badge" class="prediction-badge">&mdash;</div>
+            <div id="sample-source" class="sample-source"></div>
+
+            <div id="gauge" class="gauge"></div>
 
             <div class="prob-block">
               <div class="prob-row">
                 <span class="prob-name benign-text">Benign</span>
-                <span id="prob-benign-text" class="prob-pct">—</span>
+                <span id="prob-benign-text" class="prob-pct">&mdash;</span>
               </div>
               <div class="bar-track">
                 <div id="bar-benign" class="bar-fill bar-benign" style="width:0%"></div>
@@ -82,163 +87,165 @@
 
               <div class="prob-row" style="margin-top:0.6rem">
                 <span class="prob-name malignant-text">Malignant</span>
-                <span id="prob-malignant-text" class="prob-pct">—</span>
+                <span id="prob-malignant-text" class="prob-pct">&mdash;</span>
               </div>
               <div class="bar-track">
                 <div id="bar-malignant" class="bar-fill bar-malignant" style="width:0%"></div>
               </div>
             </div>
+            <p class="result-note">Raw model output, not a clinical risk estimate.</p>
+          </div>
+
+          <div id="warnings" class="warnings" hidden></div>
+
+          <div class="side-card">
+            <div class="result-label">Top contributing features</div>
+            <p class="side-desc">Each feature replaced by its dataset median, one at a time. Bars show the change in the model's log-odds (right of centre pushes toward malignant).</p>
+            <div id="contrib"></div>
           </div>
         </div>
 
       </div>
     </section>
 
-    <!-- ── Parameter Reference ─────────────────────────────────── -->
+    <!-- Live charts -->
+    <section class="charts-section">
+      <h2 class="section-title">Where this sample sits in the dataset</h2>
+      <p class="section-desc">Drawn in your browser from data.csv (569 rows). The dashed line and ringed point are the sample currently set in the sliders.</p>
+
+      <div class="charts-grid">
+        <figure class="chart-figure">
+          <div class="chart-controls">
+            <label for="hist-feature">Feature</label>
+            <select id="hist-feature"></select>
+          </div>
+          <div id="hist-chart" class="chart-box"></div>
+          <figcaption id="hist-caption">Loading...</figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <div class="chart-controls">
+            <label for="sc-x">X</label><select id="sc-x"></select>
+            <label for="sc-y">Y</label><select id="sc-y"></select>
+          </div>
+          <div id="scatter-chart" class="chart-box"></div>
+          <figcaption>Each dot is one row of the dataset, coloured by its true class.</figcaption>
+        </figure>
+      </div>
+      <noscript><p class="section-desc">The live charts need JavaScript.</p></noscript>
+    </section>
+
+    <!-- Model panels -->
+    <section class="model-output-section">
+      <h2 class="section-title">Model details and performance</h2>
+
+      <ul class="model-desc-bullets">
+        <li><strong>Algorithm:</strong> XGBClassifier (gradient-boosted decision trees), binary classification objective, class weighting through scale_pos_weight. The demo above evaluates the trees of the booster refit on all 569 rows; its output matches the Python model to 1e-6 on every row.</li>
+        <li><strong>Inputs:</strong> the 30 measurements of the dataset plus 5 engineered features (area to perimeter, circularity, radius growth, texture variance, concavity density) computed from them.</li>
+        <li><strong>Validation:</strong> 5-fold stratified cross-validation. The metrics below come from the five fold models, not from the booster used in the demo.</li>
+        <li><strong>Caveats:</strong> small dataset (569 rows), hyperparameters were tuned on this data, cross-validation is not external validation, and this is not a medical device.</li>
+      </ul>
+
+      <h3 class="sub-title">Cross-validation results</h3>
+      <div id="metrics-table" class="table-wrap"><p class="section-desc">Loading metrics...</p></div>
+      <p id="metrics-extra" class="section-desc"></p>
+
+      <div class="charts-grid panels-grid">
+        <figure class="chart-figure chart-wide">
+          <div class="chart-controls">
+            <label for="imp-kind">Importance</label>
+            <select id="imp-kind">
+              <option value="gain">XGBoost gain</option>
+              <option value="permutation">Permutation (held-out folds)</option>
+              <option value="shap">SHAP mean |value|</option>
+            </select>
+          </div>
+          <div id="imp-chart" class="chart-box"></div>
+          <figcaption id="imp-caption">Top features by the chosen measure.</figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <div id="roc-chart" class="chart-box"></div>
+          <figcaption>ROC curve, pooled out-of-fold predictions.</figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <div id="cm-chart" class="chart-box"></div>
+          <figcaption>Confusion matrix, pooled out-of-fold predictions.</figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <div id="cal-chart" class="chart-box"></div>
+          <figcaption>Calibration of out-of-fold probabilities (10 quantile bins).</figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <div id="gauge-big" class="chart-box"></div>
+          <figcaption>Current sample: malignant probability against the 0.5 decision threshold.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Parameter Reference -->
     <section class="params-guide-section">
-      <h2 class="section-title">Parameter Reference</h2>
-      <p class="section-desc">Detailed definitions and clinical significance of each cell nucleus parameter.</p>
+      <h2 class="section-title">Parameter reference</h2>
+      <p class="section-desc">Each of the ten measurements is reported as a mean, a standard error and a worst (largest) value across the nuclei in an image.</p>
 
       <div class="params-grid">
         <div class="param-card">
           <h3>Radius</h3>
           <p><strong>Definition:</strong> Mean of distances from the center of the cell nucleus to points on its outer boundary.</p>
-          <p><strong>Clinical Meaning:</strong> Larger nuclear radius often indicates abnormal cellular enlargement typical of malignant growth.</p>
+          <p><strong>Meaning:</strong> Larger nuclear radius often indicates abnormal cellular enlargement.</p>
         </div>
-
         <div class="param-card">
           <h3>Texture</h3>
           <p><strong>Definition:</strong> Standard deviation of gray-scale intensity values in the digital microscopic image of the cell nucleus.</p>
-          <p><strong>Clinical Meaning:</strong> Irregular chromatin distribution causes higher texture variation in cancerous cell nuclei.</p>
+          <p><strong>Meaning:</strong> Irregular chromatin distribution causes higher texture variation.</p>
         </div>
-
         <div class="param-card">
           <h3>Perimeter</h3>
           <p><strong>Definition:</strong> Total distance around the outer nuclear border measured along perimeter pixels.</p>
-          <p><strong>Clinical Meaning:</strong> Irregularly shaped malignant nuclei have substantially larger perimeters than smooth benign nuclei.</p>
+          <p><strong>Meaning:</strong> Irregularly shaped nuclei tend to have larger perimeters than smooth ones.</p>
         </div>
-
         <div class="param-card">
           <h3>Area</h3>
-          <p><strong>Definition:</strong> Total enclosed surface area contained within the cell nucleus boundary in square micrometers (&mu;m&sup2;).</p>
-          <p><strong>Clinical Meaning:</strong> Significantly increased nuclear surface area correlates directly with elevated mitotic activity in tumors.</p>
+          <p><strong>Definition:</strong> Total enclosed surface area contained within the cell nucleus boundary.</p>
+          <p><strong>Meaning:</strong> Larger nuclear area is associated with malignant samples in this dataset.</p>
         </div>
-
         <div class="param-card">
           <h3>Smoothness</h3>
           <p><strong>Definition:</strong> Local variation in radius lengths comparing neighboring points along the nuclear boundary contour.</p>
-          <p><strong>Clinical Meaning:</strong> Benign nuclei have smooth, uniform borders; malignant nuclei exhibit rough, jagged boundary variations.</p>
+          <p><strong>Meaning:</strong> Benign nuclei tend to have smoother borders.</p>
         </div>
-
         <div class="param-card">
           <h3>Compactness</h3>
-          <p><strong>Definition:</strong> Ratio comparing the squared perimeter to the enclosed area, minus 1.0.</p>
-          <p><strong>Clinical Meaning:</strong> Circular shapes yield lower compactness values (~0), whereas irregular or distorted shapes yield much higher values.</p>
+          <p><strong>Definition:</strong> Perimeter squared divided by area, minus 1.0.</p>
+          <p><strong>Meaning:</strong> Circular shapes yield lower values, irregular shapes yield higher values.</p>
         </div>
-
         <div class="param-card">
           <h3>Concavity</h3>
-          <p><strong>Definition:</strong> Severity and depth of concave indentations along the perimeter of the nuclear contour.</p>
-          <p><strong>Clinical Meaning:</strong> Deep indentations along the nuclear boundary are strong morphological indicators of malignancy.</p>
+          <p><strong>Definition:</strong> Severity of concave portions of the nuclear contour.</p>
+          <p><strong>Meaning:</strong> Deep indentations along the boundary are associated with malignant samples.</p>
         </div>
-
         <div class="param-card">
-          <h3>Concave Points</h3>
-          <p><strong>Definition:</strong> Total number of distinct concave (inward-curving) sections along the nuclear boundary.</p>
-          <p><strong>Clinical Meaning:</strong> Higher counts of concave points signal structural irregularity and higher risk of malignancy.</p>
+          <h3>Concave points</h3>
+          <p><strong>Definition:</strong> Number of concave portions of the contour.</p>
+          <p><strong>Meaning:</strong> Higher values signal structural irregularity.</p>
         </div>
-
         <div class="param-card">
           <h3>Symmetry</h3>
-          <p><strong>Definition:</strong> Degree of mirror symmetry measured along major and minor axes bisecting the cell nucleus.</p>
-          <p><strong>Clinical Meaning:</strong> Asymmetric nuclear shapes are common in malignant cells due to uncoordinated growth patterns.</p>
+          <p><strong>Definition:</strong> Degree of mirror symmetry of the nucleus.</p>
+          <p><strong>Meaning:</strong> Asymmetric shapes are more common in malignant samples.</p>
         </div>
-
         <div class="param-card">
-          <h3>Fractal Dimension</h3>
-          <p><strong>Definition:</strong> Boundary complexity measured at multiple magnification scales using perimeter scale log-ratios.</p>
-          <p><strong>Clinical Meaning:</strong> Complex, self-similar boundary micro-structures result in higher fractal dimension values.</p>
+          <h3>Fractal dimension</h3>
+          <p><strong>Definition:</strong> Coastline approximation of the boundary, minus 1.</p>
+          <p><strong>Meaning:</strong> More complex boundaries give higher values.</p>
         </div>
       </div>
-    </section>
-
-    <!-- ── Charts ─────────────────────────────────────────────── -->
-    <section class="charts-section">
-      <h2 class="section-title">Dataset Analysis</h2>
-      <p class="section-desc">Distribution of cell-nucleus measurements across benign and malignant cases in the dataset.</p>
-
-      <div class="charts-grid">
-        <figure class="chart-figure">
-          <img src="charts/radius_area_group.png" alt="Radius vs Area scatter plot">
-          <figcaption>Nuclear Radius vs. Enclosed Surface Area</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/concavity_group.png" alt="Concavity distribution histogram">
-          <figcaption>Concavity Distribution (Contour Indentations)</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/texture_group.png" alt="Texture distribution histogram">
-          <figcaption>Texture Distribution (Gray-scale Variation)</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/perimeter_group.png" alt="Perimeter distribution histogram">
-          <figcaption>Perimeter Distribution</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/smoothness_group.png" alt="Smoothness distribution histogram">
-          <figcaption>Smoothness Distribution (Surface Uniformity)</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/symmetry_group.png" alt="Symmetry distribution histogram">
-          <figcaption>Symmetry Distribution</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/compactness_group.png" alt="Compactness distribution histogram">
-          <figcaption>Compactness Distribution</figcaption>
-        </figure>
-        <figure class="chart-figure">
-          <img src="charts/boxplot_comparison.png" alt="Feature box plot comparison">
-          <figcaption>Feature Comparison by Class (Normalised)</figcaption>
-        </figure>
-        <figure class="chart-figure chart-wide">
-          <img src="charts/feature_importance.png" alt="Feature importance bar chart">
-          <figcaption>Top Decision Factors — Feature Importance</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- ── Model Performance Output ─────────────────────────── -->
-    <section class="model-output-section">
-      <h2 class="section-title">Model Details & Performance</h2>
-      
-      <ul class="model-desc-bullets">
-        <li><strong>Algorithm:</strong> XGBClassifier (Gradient Boosted Decision Trees) trained with optimized hyperparameters.</li>
-        <li><strong>Validation Strategy:</strong> 5-Fold Stratified K-Fold Cross-Validation.</li>
-        <li><strong>Objective:</strong> Binary classification (binary:logistic loss) evaluated on ROC-AUC.</li>
-        <li><strong>Class Balancing:</strong> Scale position weighting based on malignant/benign sample ratio.</li>
-      </ul>
-
-      <pre class="code-block">=== Highest Metrics Across Folds ===
-accuracy     0.991228
-auc          1.000000
-precision    1.000000
-recall       1.000000
-f1           0.988235
-
-=== Mean Metrics Across Folds ===
-accuracy     0.978932
-auc          0.994384
-precision    0.980783
-recall       0.962237
-f1           0.970881</pre>
     </section>
 
   </main>
 
   <footer class="site-footer">
-    <p>For educational & demonstration purposes only.</p>
+    <p>For educational and demonstration purposes only. Not a medical device.</p>
   </footer>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
