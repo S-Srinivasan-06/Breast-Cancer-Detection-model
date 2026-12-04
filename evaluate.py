@@ -1,6 +1,6 @@
 """Deterministic evaluation pipeline. Writes model/metrics.json.
 
-Primary protocol (the one behind the reported 97.89% / 99.44 numbers):
+Primary protocol (the one behind the reported 97.72% / 99.40 numbers, on Linux):
 StratifiedKFold(5, shuffle=True, random_state=10), XGBoost params below,
 scale_pos_weight computed once on the full dataset. Everything else in the
 output (per-fold scale_pos_weight, repeated CV, nested CV, baseline) is

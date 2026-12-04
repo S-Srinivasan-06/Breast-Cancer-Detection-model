@@ -40,34 +40,40 @@ Mean over the 5 folds (± standard deviation across folds):
 
 | Metric | Mean | Std |
 |---|---|---|
-| Accuracy | **0.9789** (97.89%) | 0.0163 |
-| ROC-AUC | **0.9944** (99.44%) | 0.0096 |
-| Precision | 0.9808 | 0.0097 |
+| Accuracy | **0.9772** (97.72%) | 0.0163 |
+| ROC-AUC | **0.9940** (99.40%) | 0.0098 |
+| Precision | 0.9762 | 0.0144 |
 | Recall | 0.9622 | 0.0442 |
-| F1 | 0.9709 | 0.0235 |
+| F1 | 0.9686 | 0.0235 |
 
-Per fold, accuracy is 0.982, 0.982, 0.991, 0.947 and 0.991. Fold 3 is the weakest and is
+Per fold, accuracy is 0.991, 0.974, 0.991, 0.947 and 0.982. Fold 4 is the weakest and is
 shown as it is.
+
+These numbers come from Linux (GitHub Actions and a second Linux machine give identical results,
+for any thread count). On Windows the same pinned versions give accuracy 0.9789 and ROC-AUC 0.9944:
+one sample lands on the other side of the 0.5 threshold. The tests and `model/metrics.json` follow
+the Linux run, because that is what anyone re-running the repository gets.
 
 **How robust is that number?** These checks are all in `model/metrics.json` (the demo page
 shows the pooled and repeated-CV rows):
 
 | Check | Accuracy | ROC-AUC |
 |---|---|---|
-| Pooled out-of-fold predictions | 0.9789 | 0.9942 |
-| Repeated CV, 10 different split seeds | 0.9763 ± 0.0036 | 0.9956 ± 0.0008 |
-| Nested CV (hyperparameters re-searched inside each training fold) | 0.9719 ± 0.0170 | 0.9943 ± 0.0096 |
-| `scale_pos_weight` computed per fold instead of on all rows | 0.9789 | 0.9943 |
+| Pooled out-of-fold predictions | 0.9772 | 0.9940 |
+| Repeated CV, 10 different split seeds | 0.9742 ± 0.0043 | 0.9956 ± 0.0010 |
+| Nested CV (hyperparameters re-searched inside each training fold) | 0.9789 ± 0.0172 | 0.9933 ± 0.0113 |
+| `scale_pos_weight` computed per fold instead of on all rows | 0.9772 | 0.9940 |
 | Baseline: logistic regression on the 10 mean features | 0.9350 | 0.9863 |
 
-The hyperparameters were not tuned inside the cross-validation, so the headline accuracy is
-slightly optimistic. Nested CV, which re-searches them inside every training fold, comes out
-about 0.7 points lower in accuracy with the same ROC-AUC. The nested search space is defined
-in `nested_cv.py`. Computing `scale_pos_weight` on all rows only leaks the class ratio, and
-doing it per fold changes nothing measurable.
+The hyperparameters were not tuned inside the cross-validation, so the headline could be
+optimistic. Nested CV, which re-searches them inside every training fold, lands within one
+standard deviation of it (0.9789 accuracy, 0.9933 ROC-AUC), so tuning outside
+the folds does not inflate the result measurably. The nested search space is defined in
+`nested_cv.py`. Computing `scale_pos_weight` on all rows only leaks the class ratio, and doing it
+per fold changes nothing measurable.
 
-The out-of-fold confusion matrix is [[353, 4], [8, 204]] (rows = true benign/malignant), and
-the Brier score is 0.018. ROC and calibration curves are in `charts/` and on the demo page;
+The out-of-fold confusion matrix is [[352, 5], [8, 204]] (rows = true benign/malignant), and
+the Brier score is 0.019. ROC and calibration curves are in `charts/` and on the demo page;
 the precision-recall curve data is in `metrics.json`.
 
 ## Which measurements matter
@@ -77,10 +83,10 @@ Three importance methods, all computed from the real model:
 | Rank | XGBoost gain | Permutation (AUC drop on held-out folds) | SHAP (mean abs. value) |
 |---|---|---|---|
 | 1 | perimeter_worst | radius_growth | radius_growth |
-| 2 | radius_worst | texture_mean | concave points_mean |
-| 3 | concave points_mean | circularity | concave points_worst |
-| 4 | concave points_worst | concave points_worst | texture_mean |
-| 5 | area_worst | concave points_mean | perimeter_worst |
+| 2 | concave points_mean | concave points_worst | concave points_mean |
+| 3 | radius_worst | concave points_mean | perimeter_worst |
+| 4 | radius_growth | perimeter_worst | texture_mean |
+| 5 | area_worst | texture_mean | concave points_worst |
 
 The methods disagree on the top feature. Gain favours the "worst" size measurements, while
 permutation and SHAP favour the engineered radius growth (how much larger the worst nucleus
@@ -160,7 +166,7 @@ python -m http.server 8000   # demo at http://localhost:8000 (must be served ove
 Tests (both run in CI on every push):
 
 ```bash
-pytest -q                          # includes a test that the mean CV metrics are exactly 0.978932 / 0.994384
+pytest -q                          # includes a test that the mean CV metrics are exactly 0.977162 / 0.993989 (Linux)
 node --test "tests/js/*.test.js"
 ```
 

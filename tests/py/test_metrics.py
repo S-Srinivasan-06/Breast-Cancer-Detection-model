@@ -99,9 +99,11 @@ def test_importance_sorted_and_real(metrics):
 
 @pytest.mark.slow
 def test_resume_numbers_reproduce(pipeline):
+    # Linux values (GitHub Actions). Windows gives 0.978932 / 0.994384 with the same
+    # pinned versions: one sample falls on the other side of the 0.5 threshold.
     block, _ = pipeline
-    assert round(block["mean"]["accuracy"], 6) == 0.978932
-    assert round(block["mean"]["roc_auc"], 6) == 0.994384
+    assert round(block["mean"]["accuracy"], 6) == 0.977162
+    assert round(block["mean"]["roc_auc"], 6) == 0.993989
     assert [f["n"] for f in block["folds"]] == [114, 114, 114, 114, 113]
 
 
